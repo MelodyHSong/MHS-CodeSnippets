@@ -115,6 +115,6 @@ if __name__ == "__main__":
     # --- CONFIGURATION ---
     target_dir = r"" # Specify your target directory here
     target_language = "en"
-    preview_mode = False 
+    preview_mode =True 
     
     universal_translator(target_dir, target_language, dry_run=preview_mode)
