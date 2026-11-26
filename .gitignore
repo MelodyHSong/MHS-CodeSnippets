@@ -156,7 +156,8 @@ Thumbs.db
 *.log
 *.tmp
 *.temp
-
+config.json
+samples/
 # ==============================
 # ☆ Package Files
 # ==============================

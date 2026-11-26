@@ -1,0 +1,14 @@
+# ⭐ StellarKeymapper — Python Dependencies
+#
+# Standard Library Modules Used (No installation required):
+#   - tkinter, ttk (GUI framework)
+#   - ctypes (Windows XInput, SendInput, WinMM 1ms timer precision)
+#   - os, sys, json (Filesystem and state persistence)
+#   - threading, queue (Asynchronous real-time background mapper engine)
+#   - time, math, copy, subprocess, winreg
+
+# Required for generating multi-resolution application icons (.ico)
+pillow>=10.0.0
+
+# Required only if compiling the standalone Windows executable (.exe)
+pyinstaller>=6.0.0

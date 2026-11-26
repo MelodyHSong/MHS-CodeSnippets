@@ -1,0 +1,16 @@
+# ⭐ StellarViewer — Python Dependencies
+#
+# Standard Library Modules Used (No installation required):
+#   - tkinter, ttk (GUI framework & 3D/Waveform Canvas)
+#   - os, sys, json, struct, zlib, csv, zipfile, tarfile, wave (Parsers & File IO)
+#   - threading, queue (Asynchronous background tasks)
+#   - ctypes, winreg, subprocess (Windows integration & shell APIs)
+
+# Required for Image & Texture inspection, RGBA channel splitting, Font Specimen rendering, and Icons
+pillow>=10.0.0
+
+# Optional (Recommended) for universal Audio playback (.wav, .mp3, .ogg, .flac)
+pygame-ce>=2.4.0
+
+# Required only if compiling the standalone Windows executable (.exe)
+pyinstaller>=6.0.0
