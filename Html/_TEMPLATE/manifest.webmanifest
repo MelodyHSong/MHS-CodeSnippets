@@ -1,0 +1,18 @@
+{
+  "name": "Mobile Web App Template",
+  "short_name": "MHS Mobile",
+  "description": "A cosmic dark-themed mobile-first HTML5 web application starter template by MelodyHSong.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0d1117",
+  "theme_color": "#0d1117",
+  "icons": [
+    {
+      "src": "./assets/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

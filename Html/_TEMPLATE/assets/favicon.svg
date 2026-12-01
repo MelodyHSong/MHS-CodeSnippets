@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Cassiopeia Star App Icon">
+  <defs>
+    <linearGradient id="cosmic-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#161b22"/>
+      <stop offset="100%" stop-color="#0d1117"/>
+    </linearGradient>
+    <linearGradient id="star-glow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#79c0ff"/>
+      <stop offset="55%" stop-color="#58a6ff"/>
+      <stop offset="100%" stop-color="#f2cc60"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#cosmic-bg)" stroke="#30363d" stroke-width="2.5"/>
+  <circle cx="15" cy="16" r="1.5" fill="#79c0ff" opacity="0.7"/>
+  <circle cx="49" cy="15" r="1.2" fill="#f2cc60" opacity="0.8"/>
+  <circle cx="47" cy="49" r="1.5" fill="#58a6ff" opacity="0.6"/>
+  <path
+    d="M32 13 L36.6 25.4 L49.5 26.2 L39.5 34.4 L42.7 47 L32 39.8 L21.3 47 L24.5 34.4 L14.5 26.2 L27.4 25.4 Z"
+    fill="url(#star-glow)"
+    stroke="#f0f6fc"
+    stroke-width="1.2"
+    stroke-linejoin="round"
+  />
+</svg>

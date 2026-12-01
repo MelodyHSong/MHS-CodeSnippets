@@ -25,6 +25,7 @@ HTML is natively parsed and rendered by all modern web browsers. No compilers, r
 
 ## ☆ Folder Structure
 
+* **_TEMPLATE**: Multi-file mobile-first web app starter template (`index.html`, `css/styles.css`, `js/main.js`, `assets/favicon.svg`, `manifest.webmanifest`) featuring a stylized desktop browser warning gate, Cosmic Dark/Light theme switcher, slide-over drawer + bottom tab bar navigation, and zero-dependency UI helpers (`MHS.toast`, `MHS.modal`, clipboard copy).
 * **_Examples**: Introductory and reference HTML5 snippets demonstrating:
   - `01_boilerplate_and_semantics.html`: Document boilerplate, responsive viewport, metadata, and semantic landmarks (`<header>`, `<nav>`, `<main>`, `<article>`, `<aside>`, `<footer>`).
   - `02_text_and_lists.html`: Inline typographic formatting, code formatting, ordered/unordered lists, and description lists.

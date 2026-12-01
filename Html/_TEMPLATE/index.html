@@ -1,0 +1,414 @@
+<!-- ☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆ -->
+<!-- ☆ Author: ☆ MelodyHSong ☆                             -->
+<!-- ☆ Language: HTML5                                      -->
+<!-- ☆ File Name: index.html                                -->
+<!-- ☆ Date: 2026-11-30                                     -->
+<!-- ☆                                                      -->
+<!-- ☆ Description: Mobile-first HTML5 web app template     -->
+<!-- ☆              featuring a stylized desktop browser    -->
+<!-- ☆              warning gate, Cosmic Dark/Light theme   -->
+<!-- ☆              switcher, slide-over drawer + bottom    -->
+<!-- ☆              nav bar, modals, toasts, and copy UI.   -->
+<!-- ☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆ -->
+
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="A cosmic dark-themed mobile-first HTML5 web application template by MelodyHSong.">
+  <meta name="author" content="MelodyHSong">
+  <meta name="theme-color" content="#0d1117">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>☆ Mobile Web App Template ☆</title>
+
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <!-- =====================================================================
+       ☆ 1. Stylized Desktop Browser Warning Gate
+       Displayed automatically when opened on a desktop browser.
+       ===================================================================== -->
+  <section
+    id="desktop-gate"
+    class="desktop-gate"
+    role="alertdialog"
+    aria-modal="true"
+    aria-labelledby="desktop-gate-title"
+    aria-describedby="desktop-gate-desc"
+    hidden
+  >
+    <div class="desktop-gate__card">
+      <div class="desktop-gate__icon-wrap" aria-hidden="true">
+        <!-- Mobile Phone + Cosmic Star SVG -->
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="6" y="2" width="12" height="20" rx="2.5"></rect>
+          <line x1="10" y1="18.5" x2="14" y2="18.5"></line>
+          <path d="M12 7.2l1.1 2.2 2.4.35-1.75 1.7.42 2.4L12 12.7l-2.17 1.15.42-2.4-1.75-1.7 2.4-.35L12 7.2z" fill="currentColor" stroke="none"></path>
+        </svg>
+      </div>
+
+      <span class="desktop-gate__badge">☆ Mobile Devices Only ☆</span>
+      <h1 id="desktop-gate-title" class="desktop-gate__title">Built Exclusively for Mobile</h1>
+      <p id="desktop-gate-desc" class="desktop-gate__desc">
+        It looks like you're visiting from a desktop browser. This web app is tailored for handheld touchscreens and is meant to be viewed on a mobile device.
+      </p>
+
+      <div class="desktop-gate__diagnostics" aria-label="Detected environment">
+        <span class="desktop-gate__pill" id="diag-viewport">Viewport: --</span>
+        <span class="desktop-gate__pill" id="diag-pointer">Pointer: --</span>
+        <span class="desktop-gate__pill" id="diag-touch">Touch: --</span>
+      </div>
+
+      <div class="desktop-gate__hint">
+        <strong>How to view:</strong> Open this link on your phone or tablet. If you're testing locally, open DevTools (<code>F12</code>) and enable <strong>Toggle Device Toolbar</strong>.
+      </div>
+
+      <div class="desktop-gate__actions">
+        <button type="button" class="btn btn--primary btn--block" id="desktop-copy-url-btn">
+          Copy Page Link for Mobile
+        </button>
+        <button type="button" class="btn btn--ghost btn--block" id="desktop-preview-btn" hidden>
+          Developer Preview (Mobile Frame)
+        </button>
+      </div>
+
+      <footer class="desktop-gate__footer">
+        &copy; 2026 MelodyHSong &bull; MHS Mobile Web App Template
+      </footer>
+    </div>
+  </section>
+
+  <!-- Optional Dev Preview Banner (only visible when desktop override is used) -->
+  <div id="dev-preview-bar" class="dev-preview-bar" hidden>
+    <span>☆ Desktop Dev Preview (Mobile Frame)</span>
+    <button type="button" id="dev-exit-preview-btn">Show Warning</button>
+  </div>
+
+  <!-- =====================================================================
+       ☆ 2. Slide-Over Mobile Navigation Drawer
+       ===================================================================== -->
+  <div id="drawer-backdrop" class="drawer-backdrop" aria-hidden="true"></div>
+
+  <aside id="nav-drawer" class="nav-drawer" aria-label="Slide-out Navigation" aria-hidden="true">
+    <div class="nav-drawer__header">
+      <span class="nav-drawer__title">☆ Navigation ☆</span>
+      <button type="button" class="icon-btn" id="drawer-close-btn" aria-label="Close navigation menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+
+    <ul class="nav-drawer__links">
+      <li><a href="#home" data-nav-link="home" class="is-active">Home Overview</a></li>
+      <li><a href="#components" data-nav-link="components">UI Helpers &amp; Code</a></li>
+      <li><a href="#form" data-nav-link="form">Mobile Form</a></li>
+      <li><a href="#utilities" data-nav-link="utilities">Template Config</a></li>
+    </ul>
+
+    <div class="nav-drawer__footer">
+      <button type="button" class="btn btn--block" data-modal-open="demo-modal" style="margin-bottom: 0.75rem;">
+        Open Quick Modal
+      </button>
+      <p>Made with ☆ by MelodyHSong</p>
+    </div>
+  </aside>
+
+  <!-- =====================================================================
+       ☆ 3. Mobile App Shell
+       ===================================================================== -->
+  <div id="app-shell" class="app-shell">
+    <!-- Top App Bar -->
+    <header class="app-topbar">
+      <button
+        type="button"
+        class="icon-btn"
+        id="drawer-open-btn"
+        aria-label="Open navigation menu"
+        aria-controls="nav-drawer"
+        aria-expanded="false"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <line x1="4" y1="7" x2="20" y2="7"></line>
+          <line x1="4" y1="12" x2="20" y2="12"></line>
+          <line x1="4" y1="17" x2="20" y2="17"></line>
+        </svg>
+      </button>
+
+      <a href="#home" class="app-topbar__brand">
+        <img src="assets/favicon.svg" alt="" class="app-topbar__logo" width="28" height="28">
+        <span class="app-topbar__title">☆ MHS Mobile ☆</span>
+      </a>
+
+      <div class="app-topbar__actions">
+        <button
+          type="button"
+          class="icon-btn"
+          id="theme-toggle-btn"
+          aria-label="Switch to light theme"
+          aria-pressed="false"
+          title="Toggle dark/light theme"
+        >
+          <!-- Icon dynamically updated by js/main.js -->
+          <svg id="theme-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Content -->
+    <main id="main-content" class="app-main">
+      <!-- Section 1: Home / Hero -->
+      <section id="home" class="app-section" aria-labelledby="hero-heading">
+        <article class="card card--hero">
+          <span class="tag-badge">Mobile-First Starter</span>
+          <h1 id="hero-heading">☆ Mobile Web App Template ☆</h1>
+          <p class="text-muted">
+            Zero-dependency semantic HTML5, Cosmic Dark &amp; Light CSS tokens, built-in desktop browser warning gate, and touch-friendly UI helpers.
+          </p>
+
+          <div class="btn-group">
+            <button type="button" class="btn btn--primary" data-modal-open="demo-modal">
+              Launch Modal
+            </button>
+            <button type="button" class="btn" data-toast-demo="info">
+              Show Toast
+            </button>
+          </div>
+        </article>
+
+        <!-- Live Environment Status Tiles -->
+        <div class="stat-grid" aria-label="Live runtime diagnostics">
+          <div class="stat-tile">
+            <div class="stat-tile__label">Viewport</div>
+            <div class="stat-tile__value" id="stat-viewport">--</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-tile__label">Active Theme</div>
+            <div class="stat-tile__value" id="stat-theme">Cosmic Dark</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-tile__label">Device Mode</div>
+            <div class="stat-tile__value" id="stat-device">Mobile</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-tile__label">Touch Input</div>
+            <div class="stat-tile__value" id="stat-touch">--</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 2: UI Helpers & Code Snippets -->
+      <section id="components" class="app-section" aria-labelledby="components-heading">
+        <article class="card">
+          <span class="tag-badge">MHS UI Helpers</span>
+          <h2 id="components-heading">Toasts, Modals &amp; Copy Snippets</h2>
+          <p class="text-muted">
+            Trigger accessible notifications or dialogs from anywhere in your app using the global <code>window.MHS</code> helper namespace.
+          </p>
+
+          <div class="btn-group">
+            <button type="button" class="btn btn--success" data-toast-demo="success">Success Toast</button>
+            <button type="button" class="btn" data-toast-demo="warning">Warning</button>
+            <button type="button" class="btn" data-toast-demo="danger">Alert</button>
+          </div>
+
+          <div class="code-block">
+            <div class="code-block__header">
+              <span>js/main.js — Helper API</span>
+              <button type="button" class="copy-btn" data-copy-target="code-helpers">Copy</button>
+            </div>
+            <pre><code id="code-helpers">// Show a toast notification
+MHS.toast("Changes saved!", { type: "success" });
+
+// Open or close a modal dialog by ID
+MHS.modal.open("demo-modal");
+MHS.modal.close("demo-modal");
+
+// Copy arbitrary text to clipboard
+MHS.copyText("https://example.com");</code></pre>
+          </div>
+        </article>
+      </section>
+
+      <!-- Section 3: Touch-Friendly Form -->
+      <section id="form" class="app-section" aria-labelledby="form-heading">
+        <article class="card">
+          <span class="tag-badge">&lt;form&gt; • 44px Tap Targets</span>
+          <h2 id="form-heading">Accessible Mobile Form</h2>
+          <p class="text-muted">
+            Inputs use a 16px base font size to prevent iOS Safari focus zoom and generous touch heights.
+          </p>
+
+          <form id="demo-form" class="form-stack" autocomplete="on">
+            <div class="form-group">
+              <label for="project-name">App / Project Name</label>
+              <input
+                type="text"
+                id="project-name"
+                name="project_name"
+                class="form-control"
+                placeholder="e.g. StellarPocket"
+                required
+                minlength="2"
+              >
+            </div>
+
+            <div class="form-group">
+              <label for="accent-preset">Starter Focus</label>
+              <select id="accent-preset" name="accent_preset" class="form-control">
+                <option value="utility">Quick Mobile Utility</option>
+                <option value="companion">Game / App Companion</option>
+                <option value="tracker">Daily Tracker / Checklist</option>
+                <option value="showcase">Interactive Mobile Showcase</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="project-notes">Notes</label>
+              <textarea
+                id="project-notes"
+                name="project_notes"
+                class="form-control"
+                placeholder="Write a quick note to test form submission..."
+              ></textarea>
+              <span class="helper-text">Submitting triggers an accessible toast without reloading the page.</span>
+            </div>
+
+            <button type="submit" class="btn btn--success btn--block">
+              Save Starter Settings
+            </button>
+          </form>
+        </article>
+      </section>
+
+      <!-- Section 4: Template Configuration -->
+      <section id="utilities" class="app-section" aria-labelledby="config-heading">
+        <article class="card">
+          <span class="tag-badge">APP_CONFIG</span>
+          <h2 id="config-heading">Desktop Gate &amp; Customization</h2>
+          <p class="text-muted">
+            Edit <code>APP_CONFIG</code> at the top of <code>js/main.js</code> to tighten the desktop gate before publishing:
+          </p>
+
+          <div class="code-block">
+            <div class="code-block__header">
+              <span>js/main.js — Desktop Detection Config</span>
+              <button type="button" class="copy-btn" data-copy-target="code-config">Copy</button>
+            </div>
+            <pre><code id="code-config">const APP_CONFIG = {
+  enforceMobileOnly: true,
+  desktopMinWidth: 900,
+  allowDesktopOverride: false, // Lock out desktop in production
+  defaultTheme: "dark"
+};</code></pre>
+          </div>
+
+          <ul class="feature-list">
+            <li>Multi-signal desktop detection (pointer precision, hover, touch points, viewport width, and User-Agent).</li>
+            <li>Automatic re-check on window resize &amp; DevTools device emulation switch.</li>
+            <li>Theme preference persisted cleanly in <code>localStorage</code>.</li>
+            <li>Respects safe-area insets (<code>viewport-fit=cover</code>) and reduced motion preferences.</li>
+          </ul>
+        </article>
+      </section>
+
+      <!-- Semantic Footer -->
+      <footer class="app-footer">
+        <p>&copy; 2026 MelodyHSong &bull; MHS-CodeSnippets</p>
+        <p><small>MIT License &bull; Crafted for mobile screens with ☆</small></p>
+      </footer>
+    </main>
+
+    <!-- Bottom Tab Navigation Bar -->
+    <nav class="bottom-nav" aria-label="Primary Mobile Navigation">
+      <ul class="bottom-nav__list">
+        <li>
+          <a href="#home" class="bottom-nav__link is-active" data-nav-link="home">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 10.5L12 3l9 7.5"></path>
+              <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"></path>
+            </svg>
+            <span>Home</span>
+          </a>
+        </li>
+        <li>
+          <a href="#components" class="bottom-nav__link" data-nav-link="components">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+              <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+              <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+              <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+            </svg>
+            <span>UI Kit</span>
+          </a>
+        </li>
+        <li>
+          <a href="#form" class="bottom-nav__link" data-nav-link="form">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="8" y1="13" x2="16" y2="13"></line>
+              <line x1="8" y1="17" x2="13" y2="17"></line>
+            </svg>
+            <span>Form</span>
+          </a>
+        </li>
+        <li>
+          <a href="#utilities" class="bottom-nav__link" data-nav-link="utilities">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 .99-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51.99H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+            <span>Config</span>
+          </a>
+        </li>
+      </ul>
+    </nav>
+  </div>
+
+  <!-- =====================================================================
+       ☆ 4. Reusable Accessible Modal Dialog
+       ===================================================================== -->
+  <dialog id="demo-modal" class="modal" aria-labelledby="demo-modal-title">
+    <div class="modal__header">
+      <h2 id="demo-modal-title" style="margin: 0;">☆ Quick Action Modal ☆</h2>
+      <button type="button" class="icon-btn" data-modal-close aria-label="Close modal">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+    <div class="modal__body">
+      <p>
+        This native HTML5 <code>&lt;dialog&gt;</code> modal handles Escape-key closing, backdrop dimming, and keyboard focus automatically.
+      </p>
+      <p class="text-muted">
+        Reuse it by duplicating the markup or calling <code>MHS.modal.open("demo-modal")</code>.
+      </p>
+    </div>
+    <div class="modal__footer">
+      <button type="button" class="btn btn--ghost" data-modal-close>Cancel</button>
+      <button type="button" class="btn btn--primary" id="modal-confirm-btn">Confirm</button>
+    </div>
+  </dialog>
+
+  <!-- =====================================================================
+       ☆ 5. Accessible Toast Notification Region
+       ===================================================================== -->
+  <div id="toast-region" class="toast-region" role="status" aria-live="polite" aria-atomic="false"></div>
+
+  <script src="js/main.js" defer></script>
+</body>
+</html>
