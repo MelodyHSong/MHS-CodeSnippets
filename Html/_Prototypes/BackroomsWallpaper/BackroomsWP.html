@@ -1,301 +1,39 @@
 <!DOCTYPE html>
 <!--
-☆
 ☆ Author: ☆ MelodyHSong ☆
 ☆ Language: HTML / CSS / JavaScript
-☆ File Name: backrooms-wallpaper.html
-☆ Date: 2026-12-28
-☆
+☆ File Name: BackroomsWP.html
 ☆ Description: Endless procedural Backrooms exploration wallpaper & idle
 ☆              kiosk clock built for local Raspberry Pi touchscreen displays.
 ☆
+☆ Layout:  css/style.css         styling
+☆          js/core.js           namespace, config, state, texture helpers
+☆          js/levelkit.js       data-driven level textures
+☆          js/levels/*.js       one file per level (add a file + <script> to add levels)
+☆          js/maze.js           maze generation, vision, pathfinding, collision
+☆          js/world.js          the Standard World: meadow, cottage, flowers
+☆          js/interior.js       cottage interior shown while she rests
+☆          js/hazards.js        environmental hazards
+☆          js/collectibles.js   random items + save data
+☆          js/facecam.js        cat-girl face cam
+☆          js/collection-ui.js  collection menu
+☆          js/explorer.js       autonomous camera
+☆          js/renderer.js       raycaster, dust motes, minimap
+☆          js/audio.js          optional WebAudio ambience
+☆          js/hud.js            clock, weather, level readout
+☆          js/input.js          touch / keyboard / drawer controls
+☆          js/main.js           level flow + main loop
 -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Backrooms Threshold // Idle Wallpaper</title>
-  <style>
-    /*
-    ☆
-    ☆ Author: ☆ MelodyHSong ☆
-    ☆ Language: CSS
-    ☆ File Name: backrooms-wallpaper.html
-    ☆ Date: 2026-12-28
-    ☆
-    */
-
-    /* ☆ Core Reset & Touchscreen Lock ☆ */
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      -webkit-tap-highlight-color: transparent;
-      user-select: none;
-      -webkit-user-select: none;
-    }
-
-    html, body {
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background: #0d0c08;
-      color: #f3eed2;
-      font-family: "Courier New", Courier, ui-monospace, monospace;
-      touch-action: none;
-      cursor: none;
-    }
-
-    body.show-cursor {
-      cursor: default;
-    }
-
-    /* ☆ Main Raycaster Viewport ☆ */
-    #view {
-      position: fixed;
-      inset: 0;
-      width: 100vw;
-      height: 100vh;
-      display: block;
-      image-rendering: auto;
-    }
-
-    #view.crisp {
-      image-rendering: pixelated;
-    }
-
-    /* ☆ Subtle Analog Scanlines & Vignette Overlay ☆ */
-    #vhs-overlay {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      background:
-        repeating-linear-gradient(
-          0deg,
-          rgba(0, 0, 0, 0.14) 0px,
-          rgba(0, 0, 0, 0.14) 1px,
-          transparent 1px,
-          transparent 3px
-        ),
-        radial-gradient(
-          ellipse at center,
-          transparent 52%,
-          rgba(0, 0, 0, 0.56) 100%
-        );
-      opacity: 0.78;
-      transition: opacity 0.4s ease;
-    }
-
-    #vhs-overlay.off {
-      opacity: 0;
-    }
-
-    /* ☆ Level Transition Fade / Static Layer ☆ */
-    #transition {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      background: #f5efd6;
-      opacity: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 24px;
-      z-index: 30;
-    }
-
-    #transition-label {
-      color: #1c1a12;
-      letter-spacing: 0.24em;
-      font-size: clamp(14px, 2.2vw, 24px);
-      font-weight: bold;
-      text-transform: uppercase;
-      opacity: 0.85;
-    }
-
-    /* ☆ Idle Desktop HUD Container (burn-in drift target) ☆ */
-    #hud {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 20;
-      padding: clamp(16px, 3vw, 34px);
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      transition: transform 2.4s ease, opacity 0.4s ease;
-    }
-
-    #hud.minimal .hud-extra {
-      opacity: 0;
-      pointer-events: none;
-    }
-
-    #hud.hidden {
-      opacity: 0;
-    }
-
-    .hud-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 16px;
-    }
-
-    .hud-row-bottom {
-      align-items: flex-end;
-    }
-
-    .glass-card {
-      background: rgba(14, 13, 9, 0.42);
-      border: 1px solid rgba(243, 238, 210, 0.22);
-      border-radius: 10px;
-      padding: 12px 16px;
-      backdrop-filter: blur(4px);
-      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7);
-      transition: opacity 0.35s ease;
-    }
-
-    /* ☆ Clock & Weather Block ☆ */
-    #clock-time {
-      font-size: clamp(30px, 5vw, 62px);
-      font-weight: bold;
-      letter-spacing: 0.06em;
-      line-height: 1;
-    }
-
-    #clock-ampm {
-      font-size: 0.38em;
-      opacity: 0.78;
-      margin-left: 6px;
-      vertical-align: top;
-    }
-
-    #clock-date {
-      margin-top: 6px;
-      font-size: clamp(11px, 1.3vw, 15px);
-      letter-spacing: 0.16em;
-      opacity: 0.82;
-      text-transform: uppercase;
-    }
-
-    #weather-line {
-      margin-top: 8px;
-      padding-top: 7px;
-      border-top: 1px solid rgba(243, 238, 210, 0.16);
-      font-size: clamp(10px, 1.15vw, 13px);
-      letter-spacing: 0.1em;
-      opacity: 0.78;
-    }
-
-    /* ☆ Level Readout & Minimap ☆ */
-    .level-panel {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      gap: 10px;
-    }
-
-    #level-title {
-      font-size: clamp(12px, 1.4vw, 16px);
-      font-weight: bold;
-      letter-spacing: 0.16em;
-      text-transform: uppercase;
-    }
-
-    #level-meta {
-      margin-top: 4px;
-      font-size: clamp(10px, 1.1vw, 12px);
-      letter-spacing: 0.14em;
-      opacity: 0.75;
-    }
-
-    #minimap {
-      width: clamp(86px, 10vw, 124px);
-      height: clamp(86px, 10vw, 124px);
-      border-radius: 8px;
-      border: 1px solid rgba(243, 238, 210, 0.25);
-      background: rgba(12, 11, 8, 0.48);
-    }
-
-    /* ☆ Status Whisper & Controls Trigger ☆ */
-    #status-line {
-      font-size: clamp(10px, 1.15vw, 13px);
-      letter-spacing: 0.18em;
-      opacity: 0.72;
-      text-transform: uppercase;
-      padding: 8px 12px;
-      background: rgba(14, 13, 9, 0.34);
-      border-radius: 8px;
-      border: 1px solid rgba(243, 238, 210, 0.14);
-    }
-
-    #menu-toggle {
-      pointer-events: auto;
-      appearance: none;
-      border: 1px solid rgba(243, 238, 210, 0.34);
-      background: rgba(14, 13, 9, 0.54);
-      color: #f3eed2;
-      font-family: inherit;
-      font-size: 13px;
-      letter-spacing: 0.14em;
-      padding: 12px 16px;
-      border-radius: 10px;
-      cursor: pointer;
-      backdrop-filter: blur(4px);
-      text-transform: uppercase;
-    }
-
-    #menu-toggle:active {
-      background: rgba(243, 238, 210, 0.22);
-    }
-
-    /* ☆ Compact Touchscreen Control Drawer ☆ */
-    #drawer {
-      position: fixed;
-      right: clamp(16px, 3vw, 34px);
-      bottom: clamp(72px, 10vh, 96px);
-      z-index: 25;
-      display: none;
-      flex-direction: column;
-      gap: 8px;
-      min-width: 210px;
-      background: rgba(14, 13, 9, 0.82);
-      border: 1px solid rgba(243, 238, 210, 0.28);
-      border-radius: 12px;
-      padding: 12px;
-      backdrop-filter: blur(8px);
-    }
-
-    #drawer.open {
-      display: flex;
-    }
-
-    .drawer-btn {
-      pointer-events: auto;
-      appearance: none;
-      width: 100%;
-      text-align: left;
-      padding: 12px 14px;
-      border-radius: 8px;
-      border: 1px solid rgba(243, 238, 210, 0.2);
-      background: rgba(255, 255, 255, 0.05);
-      color: #f3eed2;
-      font-family: inherit;
-      font-size: 13px;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      cursor: pointer;
-    }
-
-    .drawer-btn:active {
-      background: rgba(243, 238, 210, 0.2);
-    }
-  </style>
+  <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
   <canvas id="view"></canvas>
+  <canvas id="interior"></canvas>
   <div id="vhs-overlay"></div>
 
   <div id="hud">
@@ -304,1183 +42,136 @@
         <div id="clock-time">00:00<span id="clock-ampm"></span></div>
         <div id="clock-date">---</div>
         <div id="weather-line" class="hud-extra">LOCAL MODE // 60Hz HUM</div>
+        <div id="score-line" class="hud-extra">SCORE 0</div>
       </div>
 
       <div class="level-panel hud-extra">
         <div class="glass-card" style="text-align: right;">
           <div id="level-title">LEVEL 0 // THE LOBBY</div>
-          <div id="level-meta">CYCLE 01 · DEPTH 1/4</div>
+          <div id="level-meta">CYCLE 01 · DEPTH 1/40</div>
+          <div id="level-progress"><div id="level-progress-bar"></div></div>
         </div>
         <canvas id="minimap" width="120" height="120"></canvas>
       </div>
     </div>
 
     <div class="hud-row hud-row-bottom">
-      <div id="status-line" class="hud-extra">EXPLORING CORRIDORS</div>
-      <button id="menu-toggle" type="button">☆ MENU</button>
+      <div id="face-wrap" class="hud-extra">
+        <div id="facecam-card">
+          <canvas id="facecam"></canvas>
+          <div id="face-rec"><span></span>CAM 01</div>
+        </div>
+        <div id="face-caption"></div>
+        <div id="status-line">EXPLORING CORRIDORS</div>
+      </div>
+      <div id="bottom-right">
+        <div id="history" class="hud-extra">
+          <div class="hist-col"><div class="hist-head">★ RECENT ITEMS</div><div id="hist-items"></div></div>
+          <div class="hist-col"><div class="hist-head">♪ RECENT WORDS</div><div id="hist-say"></div></div>
+        </div>
+        <button id="menu-toggle" type="button">☆ MENU</button>
+      </div>
     </div>
   </div>
 
   <div id="drawer" aria-label="Wallpaper controls">
-    <button class="drawer-btn" id="btn-next" type="button">◇ Warp Next Level</button>
+    <div class="drawer-row">
+      <button class="drawer-btn" id="btn-prev" type="button">◁ Prev</button>
+      <button class="drawer-btn" id="btn-next" type="button">Next ▷</button>
+    </div>
+    <button class="drawer-btn" id="btn-collection" type="button">★ Collection (C)</button>
+    <button class="drawer-btn" id="btn-outside" type="button">⌁ Force No-Clip (X)</button>
+    <button class="drawer-btn" id="btn-auto" type="button">⟳ Auto-Continue: On (A)</button>
     <button class="drawer-btn" id="btn-pause" type="button">|| Pause Walk</button>
     <button class="drawer-btn" id="btn-map" type="button">◈ Toggle Minimap</button>
     <button class="drawer-btn" id="btn-clock" type="button">☆ 12h / 24h Clock</button>
     <button class="drawer-btn" id="btn-vhs" type="button">~ Toggle VHS Grain</button>
+    <button class="drawer-btn" id="btn-audio" type="button">♪ Ambience: Off</button>
     <button class="drawer-btn" id="btn-hud" type="button">- Cycle HUD Mode</button>
     <button class="drawer-btn" id="btn-full" type="button">^ Fullscreen</button>
   </div>
 
-  <div id="transition">
-    <div id="transition-label">ENTERING THRESHOLD</div>
+  <div id="toast"></div>
+
+  <div id="collection" aria-label="Collection">
+    <div id="col-panel">
+      <div id="col-head">
+        <div id="col-title">☆ COLLECTION</div>
+        <button id="col-close" type="button">✕ CLOSE</button>
+      </div>
+      <div id="col-stats"></div>
+      <div id="col-bar">
+        <div id="col-tabs"></div>
+        <button id="col-sort" type="button">SORT</button>
+        <button id="col-reset" type="button">RESET</button>
+      </div>
+      <div id="col-grid"></div>
+    </div>
   </div>
 
-  <script>
-    /*
-    ☆
-    ☆ Author: ☆ MelodyHSong ☆
-    ☆ Language: JavaScript
-    ☆ File Name: backrooms-wallpaper.html
-    ☆ Date: 2026-12-28
-    ☆
-    */
-
-    // ☆ Description: Procedural raycaster, maze generator, autonomous explorer,
-    // ☆ and idle touchscreen HUD for endless Backrooms level cycling.
-
-    (() => {
-      "use strict";
-
-      // ☆ Optional Weather Config (keep enabled: false for 100% offline use) ☆
-      const WEATHER_CONFIG = {
-        enabled: false,
-        latitude: 0.0,
-        longitude: 0.0,
-        units: "fahrenheit", // "fahrenheit" or "celsius"
-        refreshMinutes: 20
-      };
-
-      // ☆ Render & Maze Settings (tune RW/RH lower on older Pi boards) ☆
-      const RW = 360;
-      const RH = 202;
-      const TEX_SIZE = 64;
-      const FOV = 0.66;
-      const MAP_W = 13;
-      const MAP_H = 13;
-      const TARGET_FPS = 30;
-      const FRAME_MS = 1000 / TARGET_FPS;
-
-      // ☆ DOM References ☆
-      const canvas = document.getElementById("view");
-      canvas.width = RW;
-      canvas.height = RH;
-      const ctx = canvas.getContext("2d", { alpha: false });
-      const imgData = ctx.createImageData(RW, RH);
-      const buf32 = new Uint32Array(imgData.data.buffer);
-      const zBuffer = new Float32Array(RW);
-
-      const mapCanvas = document.getElementById("minimap");
-      const mapCtx = mapCanvas.getContext("2d");
-
-      const hudEl = document.getElementById("hud");
-      const vhsEl = document.getElementById("vhs-overlay");
-      const transitionEl = document.getElementById("transition");
-      const transitionLabelEl = document.getElementById("transition-label");
-      const clockTimeEl = document.getElementById("clock-time");
-      const clockDateEl = document.getElementById("clock-date");
-      const weatherLineEl = document.getElementById("weather-line");
-      const levelTitleEl = document.getElementById("level-title");
-      const levelMetaEl = document.getElementById("level-meta");
-      const statusLineEl = document.getElementById("status-line");
-      const drawerEl = document.getElementById("drawer");
-
-      // ☆ Deterministic Pseudo-Random Hash for Crisp Procedural Textures ☆
-      function hash2(x, y, seed) {
-        let n = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(seed, 1442695041);
-        n = (n ^ (n >>> 13)) >>> 0;
-        n = Math.imul(n, 1274126177) >>> 0;
-        return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
-      }
-
-      function setTex(arr, x, y, r, g, b) {
-        const i = (y * TEX_SIZE + x) * 3;
-        arr[i] = r < 0 ? 0 : r > 255 ? 255 : r | 0;
-        arr[i + 1] = g < 0 ? 0 : g > 255 ? 255 : g | 0;
-        arr[i + 2] = b < 0 ? 0 : b > 255 ? 255 : b | 0;
-      }
-
-      // ☆ Pack RGB Once for Fog Color Fill ☆
-      function packRGB(r, g, b) {
-        return (255 << 24) | ((b & 255) << 16) | ((g & 255) << 8) | (r & 255);
-      }
-
-      // ☆ Procedural Level Definitions (Cycles Back to Level 0) ☆
-      const LEVELS = [
-        {
-          id: 0,
-          name: "LEVEL 0 // THE LOBBY",
-          fogDist: 7.4,
-          fogRGB: [52, 49, 30],
-          fadeColor: "#f3ebd0",
-          portalRGB: [255, 245, 195],
-          flickerRate: 0.14,
-          walkSpeed: 0.92,
-          shimmer: false,
-          weatherHint: "HUM 60Hz · DAMP CARPET",
-          buildTextures(seed) {
-            const wall = new Uint8Array(TEX_SIZE * TEX_SIZE * 3);
-            const floor = new Uint8Array(TEX_SIZE * TEX_SIZE * 3);
-            const ceil = new Uint8Array(TEX_SIZE * TEX_SIZE * 3);
-
-            for (let y = 0; y < TEX_SIZE; y++) {
-              for (let x = 0; x < TEX_SIZE; x++) {
-                const grain = (hash2(x, y, seed) - 0.5) * 14;
-                // ☆ Yellow Mono-Wallpaper with Subtle Chevron / Stripe Motif ☆
-                const stripe = (x % 8 < 2) ? -10 : 0;
-                const chevron = (((x + y) % 16 === 0) || ((x - y + 64) % 16 === 0)) && y > 8 && y < 56 ? -13 : 0;
-                const baseboard = y >= 57 ? -75 : (y === 56 ? -40 : 0);
-                const trim = y <= 2 ? -25 : 0;
-                const stain = (y > 42 && hash2(x >> 2, y >> 2, seed + 9) > 0.78) ? -18 : 0;
-                const wd = grain + stripe + chevron + baseboard + trim + stain;
-                setTex(wall, x, y, 184 + wd, 171 + wd * 0.92, 102 + wd * 0.65);
-
-                // ☆ Damp Cream-Brown Office Carpet ☆
-                const cNoise = (hash2(x, y, seed + 3) - 0.5) * 24;
-                const damp = (hash2(x >> 3, y >> 3, seed + 7) > 0.72) ? -16 : 0;
-                setTex(floor, x, y, 128 + cNoise + damp, 114 + cNoise + damp, 72 + cNoise * 0.7 + damp);
-
-                // ☆ Drop Ceiling Grid + Recessed Fluorescent Tube ☆
-                const isGrid = (x % 32 === 0 || y % 32 === 0);
-                const isLight = (x >= 18 && x <= 45 && y >= 26 && y <= 37);
-                if (isLight) {
-                  setTex(ceil, x, y, 248, 245, 224);
-                } else if (isGrid) {
-                  setTex(ceil, x, y, 88, 84, 60);
-                } else {
-                  const cg = (hash2(x, y, seed + 5) - 0.5) * 10;
-                  setTex(ceil, x, y, 156 + cg, 150 + cg, 112 + cg);
-                }
-              }
-            }
-            return { wall, floor, ceil };
-          }
-        },
-        {
-          id: 1,
-          name: "LEVEL 1 // HABITABLE ZONE",
-          fogDist: 8.2,
-          fogRGB: [24, 30, 36],
-          fadeColor: "#d9e4ee",
-          portalRGB: [185, 228, 255],
-          flickerRate: 0.22,
-          walkSpeed: 0.98,
-          shimmer: false,
-          weatherHint: "AIR COOL · CONCRETE DUST",
-          buildTextures(seed) {
-            const wall = new Uint8Array(TEX_SIZE * TEX_SIZE * 3);
-            const floor = new Uint8Array(TEX_SIZE * TEX_SIZE * 3);
-            const ceil = new Uint8Array(TEX_SIZE * TEX_SIZE * 3);
-
-            for (let y = 0; y < TEX_SIZE; y++) {
-              for (let x = 0; x < TEX_SIZE; x++) {
-                const grain = (hash2(x, y, seed) - 0.5) * 18;
-                const seam = (x === 0 || x === 32 || y === 32) ? -28 : 0;
-                const hazard = (y >= 46 && y <= 50);
-                if (hazard) {
-                  const diag = ((x + y) % 12 < 6);
-                  setTex(wall, x, y, diag ? 175 : 58, diag ? 148 : 58, diag ? 52 : 58);
-                } else {
-                  const d = grain + seam + (y > 51 ? -22 : 0);
-                  setTex(wall, x, y, 118 + d, 126 + d, 134 + d);
-                }
-
-                // ☆ Scuffed Slate Concrete Floor ☆
-                const fNoise = (hash2(x, y, seed + 4) - 0.5) * 20;
-                const tile = (x === 0 || y === 0) ? -20 : 0;
-                setTex(floor, x, y, 76 + fNoise + tile, 82 + fNoise + tile, 88 + fNoise + tile);
-
-                // ☆ Industrial Ceiling + Cool Tube Fixture ☆
-                const isGrid = (x % 32 === 0 || y % 32 === 0);
-                const isLight = (x >= 12 && x <= 51 && y >= 28 && y <= 35);
-                if (isLight) {
-                  setTex(ceil, x, y, 224, 240, 255);
-                } else if (isGrid) {
-                  setTex(ceil, x, y, 42, 48, 56);
-                } else {
-                  const cg = (hash2(x, y, seed + 11) - 0.5) * 12;
-                  setTex(ceil, x, y, 92 + cg, 98 + cg, 106 + cg);
-                }
-              }
-            }
-            return { wall, floor, ceil };
-          }
-        },
-        {
-          id: 2,
-          name: "LEVEL 2 // PIPE DREAMS",
-          fogDist: 6.4,
-          fogRGB: [28, 16, 12],
-          fadeColor: "#f0c9a8",
-          portalRGB: [255, 198, 125],
-          flickerRate: 0.28,
-          walkSpeed: 0.86,
-          shimmer: false,
-          weatherHint: "PRESSURE HIGH · STEAM DRIFT",
-          buildTextures(seed) {
-            const wall = new Uint8Array(TEX_SIZE * TEX_SIZE * 3);
-            const floor = new Uint8Array(TEX_SIZE * TEX_SIZE * 3);
-            const ceil = new Uint8Array(TEX_SIZE * TEX_SIZE * 3);
-
-            for (let y = 0; y < TEX_SIZE; y++) {
-              for (let x = 0; x < TEX_SIZE; x++) {
-                const grain = (hash2(x, y, seed) - 0.5) * 20;
-                const rib = Math.sin(x * 0.78) * 16;
-                const pipeBand = (y >= 11 && y <= 17) || (y >= 36 && y <= 41);
-                if (pipeBand) {
-                  const curve = Math.sin(((y % 12) / 12) * Math.PI) * 32;
-                  setTex(wall, x, y, 92 + curve + grain * 0.4, 72 + curve * 0.7, 56 + curve * 0.5);
-                } else {
-                  const rust = hash2(x >> 2, y >> 2, seed + 17) > 0.66 ? 18 : 0;
-                  setTex(wall, x, y, 88 + rib + grain + rust, 64 + rib * 0.8 + grain, 52 + rib * 0.6 + grain);
-                }
-
-                // ☆ Grated Dark Metal Floor ☆
-                const grate = (x % 8 === 0 || y % 8 === 0) ? 18 : -8;
-                const fn = (hash2(x, y, seed + 8) - 0.5) * 12;
-                setTex(floor, x, y, 52 + grate + fn, 42 + grate + fn, 38 + grate + fn);
-
-                // ☆ Warm Amber Emergency Strip ☆
-                const isLight = (x >= 20 && x <= 43 && y >= 27 && y <= 36);
-                if (isLight) {
-                  setTex(ceil, x, y, 255, 198, 128);
-                } else {
-                  const cg = (hash2(x, y, seed + 2) - 0.5) * 10;
-                  const beam = (y % 16 === 0) ? -16 : 0;
-                  setTex(ceil, x, y, 58 + cg + beam, 44 + cg + beam, 38 + cg + beam);
-                }
-              }
-            }
-            return { wall, floor, ceil };
-          }
-        },
-        {
-          id: 3,
-          name: "LEVEL 3 // THE POOLROOMS",
-          fogDist: 9.0,
-          fogRGB: [24, 54, 64],
-          fadeColor: "#e6fbff",
-          portalRGB: [220, 255, 252],
-          flickerRate: 0.04,
-          walkSpeed: 0.88,
-          shimmer: true,
-          weatherHint: "HUMIDITY 92% · STILL WATER",
-          buildTextures(seed) {
-            const wall = new Uint8Array(TEX_SIZE * TEX_SIZE * 3);
-            const floor = new Uint8Array(TEX_SIZE * TEX_SIZE * 3);
-            const ceil = new Uint8Array(TEX_SIZE * TEX_SIZE * 3);
-
-            for (let y = 0; y < TEX_SIZE; y++) {
-              for (let x = 0; x < TEX_SIZE; x++) {
-                // ☆ White-Aqua Ceramic Wall Tiles ☆
-                const grout = (x % 16 === 0 || y % 16 === 0);
-                const tn = (hash2(x >> 4, y >> 4, seed) - 0.5) * 16;
-                const gn = (hash2(x, y, seed + 1) - 0.5) * 8;
-                if (grout) {
-                  setTex(wall, x, y, 108, 138, 146);
-                } else {
-                  setTex(wall, x, y, 186 + tn + gn, 224 + tn + gn, 228 + tn + gn);
-                }
-
-                // ☆ Shallow Shimmering Basin Tiles ☆
-                const fGrout = (x % 16 === 0 || y % 16 === 0);
-                if (fGrout) {
-                  setTex(floor, x, y, 52, 128, 148);
-                } else {
-                  setTex(floor, x, y, 86 + tn * 0.6, 178 + tn * 0.7, 198 + tn * 0.8);
-                }
-
-                // ☆ Bright Skylight Panels ☆
-                const isSkylight = (x >= 10 && x <= 53 && y >= 10 && y <= 53);
-                if (isSkylight && !(x % 22 === 0 || y % 22 === 0)) {
-                  setTex(ceil, x, y, 226, 250, 255);
-                } else {
-                  setTex(ceil, x, y, 136, 172, 180);
-                }
-              }
-            }
-            return { wall, floor, ceil };
-          }
-        }
-      ];
-
-      // ☆ Runtime State ☆
-      let levelIndex = 0;
-      let cycleCount = 1;
-      let currentLevel = LEVELS[0];
-      let textures = null;
-      let fogPacked = 0;
-
-      let grid = [];
-      let explored = [];
-      let exitX = MAP_W - 2;
-      let exitY = MAP_H - 2;
-      let route = [];
-      let routeIdx = 0;
-
-      const player = {
-        x: 1.5,
-        y: 1.5,
-        angle: 0,
-        bobPhase: 0
-      };
-
-      let paused = false;
-      let showMap = true;
-      let use24Hour = false;
-      let vhsEnabled = true;
-      let hudMode = 0; // 0: Full, 1: Clock Only, 2: Hidden
-      let manualTimer = 0;
-      let pauseLookTimer = 0;
-      let lookCooldown = 0;
-      let lookBaseAngle = 0;
-      let dragging = false;
-      let lastPointerX = 0;
-
-      let transitionState = "in"; // "none", "out", "in"
-      let transitionAlpha = 1;
-      let pendingReturn = false;
-
-      let lastFrameTime = performance.now();
-      let elapsedSec = 0;
-      let frameAccum = 0;
-
-      // ☆ Maze Generation (Recursive Backtracker + Extra Liminal Loops) ☆
-      function generateMaze(w, h) {
-        const g = Array.from({ length: h }, () => Array(w).fill(1));
-        const stack = [[1, 1]];
-        g[1][1] = 0;
-
-        const dirs = [
-          [2, 0],
-          [-2, 0],
-          [0, 2],
-          [0, -2]
-        ];
-
-        while (stack.length > 0) {
-          const [cx, cy] = stack[stack.length - 1];
-          const shuffled = dirs.slice().sort(() => Math.random() - 0.5);
-          let carved = false;
-
-          for (let i = 0; i < shuffled.length; i++) {
-            const nx = cx + shuffled[i][0];
-            const ny = cy + shuffled[i][1];
-            if (nx > 0 && nx < w - 1 && ny > 0 && ny < h - 1 && g[ny][nx] === 1) {
-              g[cy + shuffled[i][1] / 2][cx + shuffled[i][0] / 2] = 0;
-              g[ny][nx] = 0;
-              stack.push([nx, ny]);
-              carved = true;
-              break;
-            }
-          }
-
-          if (!carved) stack.pop();
-        }
-
-        // ☆ Carve a Few Extra Doorways So Corridors Loop Endlessly ☆
-        let extra = 0;
-        for (let tries = 0; tries < 90 && extra < 5; tries++) {
-          const x = 1 + Math.floor(Math.random() * (w - 2));
-          const y = 1 + Math.floor(Math.random() * (h - 2));
-          if (g[y][x] !== 1) continue;
-          const horizOpen = g[y][x - 1] === 0 && g[y][x + 1] === 0 && g[y - 1][x] === 1 && g[y + 1][x] === 1;
-          const vertOpen = g[y - 1][x] === 0 && g[y + 1][x] === 0 && g[y][x - 1] === 1 && g[y][x + 1] === 1;
-          if (horizOpen || vertOpen) {
-            g[y][x] = 0;
-            extra++;
-          }
-        }
-        return g;
-      }
-
-      // ☆ BFS Distance Grid & Shortest Path ☆
-      function bfsDistances(sx, sy) {
-        const dist = Array.from({ length: MAP_H }, () => Array(MAP_W).fill(-1));
-        const q = [[sx, sy]];
-        dist[sy][sx] = 0;
-        const stepDirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-
-        for (let head = 0; head < q.length; head++) {
-          const [cx, cy] = q[head];
-          for (let i = 0; i < 4; i++) {
-            const nx = cx + stepDirs[i][0];
-            const ny = cy + stepDirs[i][1];
-            if (nx >= 0 && nx < MAP_W && ny >= 0 && ny < MAP_H && grid[ny][nx] === 0 && dist[ny][nx] === -1) {
-              dist[ny][nx] = dist[cy][cx] + 1;
-              q.push([nx, ny]);
-            }
-          }
-        }
-        return dist;
-      }
-
-      function bfsPath(sx, sy, tx, ty) {
-        if (sx === tx && sy === ty) return [];
-        const prev = Array.from({ length: MAP_H }, () => Array(MAP_W).fill(null));
-        const q = [[sx, sy]];
-        prev[sy][sx] = [sx, sy];
-        const stepDirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-        let found = false;
-
-        for (let head = 0; head < q.length; head++) {
-          const [cx, cy] = q[head];
-          if (cx === tx && cy === ty) {
-            found = true;
-            break;
-          }
-          for (let i = 0; i < 4; i++) {
-            const nx = cx + stepDirs[i][0];
-            const ny = cy + stepDirs[i][1];
-            if (nx >= 0 && nx < MAP_W && ny >= 0 && ny < MAP_H && grid[ny][nx] === 0 && !prev[ny][nx]) {
-              prev[ny][nx] = [cx, cy];
-              q.push([nx, ny]);
-            }
-          }
-        }
-
-        if (!found) return [];
-        const out = [];
-        let cur = [tx, ty];
-        while (cur[0] !== sx || cur[1] !== sy) {
-          out.push({ x: cur[0], y: cur[1] });
-          cur = prev[cur[1]][cur[0]];
-        }
-        out.reverse();
-        return out;
-      }
-
-      // ☆ Scenic Route: Visit Side Sectors Before Heading to Threshold ☆
-      function buildRoute(sx, sy, tx, ty) {
-        const dist = bfsDistances(sx, sy);
-        const candidates = [];
-        for (let y = 1; y < MAP_H - 1; y++) {
-          for (let x = 1; x < MAP_W - 1; x++) {
-            if (dist[y][x] >= 5 && (x !== tx || y !== ty)) {
-              candidates.push({ x, y });
-            }
-          }
-        }
-        candidates.sort(() => Math.random() - 0.5);
-        const stops = candidates.slice(0, 2);
-        stops.push({ x: tx, y: ty });
-
-        const full = [];
-        let cx = sx;
-        let cy = sy;
-        for (let i = 0; i < stops.length; i++) {
-          const seg = bfsPath(cx, cy, stops[i].x, stops[i].y);
-          for (let j = 0; j < seg.length; j++) full.push(seg[j]);
-          cx = stops[i].x;
-          cy = stops[i].y;
-        }
-        return full;
-      }
-
-      function isOpen(wx, wy) {
-        const gx = Math.floor(wx);
-        const gy = Math.floor(wy);
-        if (gx < 0 || gx >= MAP_W || gy < 0 || gy >= MAP_H) return false;
-        return grid[gy][gx] === 0;
-      }
-
-      function canStand(nx, ny) {
-        const r = 0.2;
-        return (
-          isOpen(nx - r, ny - r) &&
-          isOpen(nx + r, ny - r) &&
-          isOpen(nx - r, ny + r) &&
-          isOpen(nx + r, ny + r)
-        );
-      }
-
-      function markExplored(px, py) {
-        const gx = Math.floor(px);
-        const gy = Math.floor(py);
-        for (let dy = -1; dy <= 1; dy++) {
-          for (let dx = -1; dx <= 1; dx++) {
-            const nx = gx + dx;
-            const ny = gy + dy;
-            if (nx >= 0 && nx < MAP_W && ny >= 0 && ny < MAP_H) {
-              explored[ny][nx] = 1;
-            }
-          }
-        }
-      }
-
-      function countOpenNeighbors(gx, gy) {
-        let c = 0;
-        if (gy > 0 && grid[gy - 1][gx] === 0) c++;
-        if (gy < MAP_H - 1 && grid[gy + 1][gx] === 0) c++;
-        if (gx > 0 && grid[gy][gx - 1] === 0) c++;
-        if (gx < MAP_W - 1 && grid[gy][gx + 1] === 0) c++;
-        return c;
-      }
-
-      // ☆ Start or Cycle Level ☆
-      function startLevel(idx, isReturnToThreshold) {
-        levelIndex = idx % LEVELS.length;
-        currentLevel = LEVELS[levelIndex];
-        textures = currentLevel.buildTextures(cycleCount * 97 + levelIndex * 31 + Math.floor(Math.random() * 500));
-        fogPacked = packRGB(currentLevel.fogRGB[0], currentLevel.fogRGB[1], currentLevel.fogRGB[2]);
-
-        grid = generateMaze(MAP_W, MAP_H);
-        explored = Array.from({ length: MAP_H }, () => Array(MAP_W).fill(0));
-
-        const dist = bfsDistances(1, 1);
-        let bestD = -1;
-        exitX = MAP_W - 2;
-        exitY = MAP_H - 2;
-        for (let y = 1; y < MAP_H - 1; y++) {
-          for (let x = 1; x < MAP_W - 1; x++) {
-            if (dist[y][x] > bestD) {
-              bestD = dist[y][x];
-              exitX = x;
-              exitY = y;
-            }
-          }
-        }
-
-        player.x = 1.5;
-        player.y = 1.5;
-        player.bobPhase = 0;
-        markExplored(player.x, player.y);
-
-        route = buildRoute(1, 1, exitX, exitY);
-        routeIdx = 0;
-
-        if (route.length > 0) {
-          player.angle = Math.atan2(route[0].y + 0.5 - player.y, route[0].x + 0.5 - player.x);
-        } else {
-          player.angle = 0;
-        }
-
-        pauseLookTimer = 0;
-        lookCooldown = 2.0;
-
-        transitionEl.style.background = currentLevel.fadeColor;
-        transitionLabelEl.textContent = isReturnToThreshold
-          ? "RETURNING TO THE THRESHOLD // CYCLE " + String(cycleCount).padStart(2, "0")
-          : currentLevel.name;
-        transitionState = "in";
-        transitionAlpha = 1;
-
-        levelTitleEl.textContent = currentLevel.name;
-        levelMetaEl.textContent =
-          "CYCLE " + String(cycleCount).padStart(2, "0") + " · DEPTH " + (levelIndex + 1) + "/" + LEVELS.length;
-        if (!WEATHER_CONFIG.enabled) {
-          weatherLineEl.textContent = currentLevel.weatherHint;
-        }
-        statusLineEl.textContent = isReturnToThreshold ? "THRESHOLD RESET COMPLETE" : "EXPLORING CORRIDORS";
-      }
-
-      function triggerExit(skipLabel) {
-        if (transitionState === "out") return;
-        const wrapping = (levelIndex + 1) >= LEVELS.length;
-        pendingReturn = wrapping;
-        transitionEl.style.background = wrapping ? "#f8f4e2" : currentLevel.fadeColor;
-        transitionLabelEl.textContent = wrapping
-          ? "ASCENDING BACK TO THE THRESHOLD..."
-          : (skipLabel || "THRESHOLD REACHED // DESCENDING");
-        transitionState = "out";
-        statusLineEl.textContent = wrapping ? "RETURNING TO THRESHOLD" : "CROSSING THRESHOLD";
-      }
-
-      // ☆ Autonomous Wallpaper Camera Steering ☆
-      function updateExplorer(dt) {
-        if (paused) return;
-
-        if (manualTimer > 0) {
-          manualTimer -= dt;
-          statusLineEl.textContent = "TOUCH OVERRIDE // AUTO RESUMES";
-          if (manualTimer <= 0) {
-            const gx = Math.floor(player.x);
-            const gy = Math.floor(player.y);
-            route = bfsPath(gx, gy, exitX, exitY);
-            routeIdx = 0;
-            statusLineEl.textContent = "EXPLORING CORRIDORS";
-          }
-          return;
-        }
-
-        if (lookCooldown > 0) lookCooldown -= dt;
-
-        // ☆ Occasional Slow Peek at Intersections ☆
-        if (pauseLookTimer > 0) {
-          pauseLookTimer -= dt;
-          const phase = (1.6 - pauseLookTimer) * 2.1;
-          player.angle = lookBaseAngle + Math.sin(phase) * 0.42;
-          statusLineEl.textContent = "SCANNING INTERSECTION";
-          return;
-        }
-
-        if (routeIdx >= route.length) {
-          const gx = Math.floor(player.x);
-          const gy = Math.floor(player.y);
-          route = bfsPath(gx, gy, exitX, exitY);
-          routeIdx = 0;
-        }
-
-        const distExit = Math.hypot(player.x - (exitX + 0.5), player.y - (exitY + 0.5));
-        if (distExit < 0.62) {
-          triggerExit();
-          return;
-        }
-
-        if (distExit < 2.8) {
-          statusLineEl.textContent = "APPROACHING THRESHOLD";
-        } else {
-          statusLineEl.textContent = "EXPLORING CORRIDORS";
-        }
-
-        if (route.length === 0) return;
-
-        const target = route[routeIdx];
-        const tx = target.x + 0.5;
-        const ty = target.y + 0.5;
-        const dx = tx - player.x;
-        const dy = ty - player.y;
-        const dist = Math.hypot(dx, dy);
-
-        if (dist < 0.14) {
-          routeIdx++;
-          if (lookCooldown <= 0 && countOpenNeighbors(target.x, target.y) >= 3 && Math.random() < 0.25) {
-            pauseLookTimer = 1.6;
-            lookCooldown = 7.5;
-            lookBaseAngle = player.angle;
-          }
-          return;
-        }
-
-        const targetAngle = Math.atan2(dy, dx);
-        const diff = Math.atan2(Math.sin(targetAngle - player.angle), Math.cos(targetAngle - player.angle));
-        player.angle += diff * Math.min(1, 2.8 * dt);
-
-        const align = Math.max(0.14, Math.cos(Math.min(Math.PI / 2, Math.abs(diff))));
-        const step = currentLevel.walkSpeed * align * dt;
-        const mx = Math.cos(player.angle) * step;
-        const my = Math.sin(player.angle) * step;
-
-        if (canStand(player.x + mx, player.y)) player.x += mx;
-        if (canStand(player.x, player.y + my)) player.y += my;
-
-        player.bobPhase += step * 5.2;
-        markExplored(player.x, player.y);
-      }
-
-      // ☆ DDA Software Raycaster (Single Pass Pixel Buffer) ☆
-      function renderFrame() {
-        const dirX = Math.cos(player.angle);
-        const dirY = Math.sin(player.angle);
-        const planeX = -dirY * FOV;
-        const planeY = dirX * FOV;
-
-        const bobY = paused ? 0 : Math.sin(player.bobPhase) * 2.2;
-        const horizon = Math.max(10, Math.min(RH - 11, Math.floor(RH / 2 + bobY)));
-
-        const fogDist = currentLevel.fogDist;
-        const fogR = currentLevel.fogRGB[0];
-        const fogG = currentLevel.fogRGB[1];
-        const fogB = currentLevel.fogRGB[2];
-        const wallTex = textures.wall;
-        const floorTex = textures.floor;
-        const ceilTex = textures.ceil;
-        const flickerRate = currentLevel.flickerRate;
-        const shimmer = currentLevel.shimmer;
-
-        const rayDirX0 = dirX - planeX;
-        const rayDirY0 = dirY - planeY;
-        const rayDirX1 = dirX + planeX;
-        const rayDirY1 = dirY + planeY;
-        const halfRH = 0.5 * RH;
-
-        // ☆ Ceiling Casting ☆
-        for (let y = 0; y < horizon; y++) {
-          const p = horizon - y;
-          const rowDist = halfRH / p;
-          const rowStart = y * RW;
-
-          if (rowDist > fogDist * 1.1) {
-            buf32.fill(fogPacked, rowStart, rowStart + RW);
-            continue;
-          }
-
-          const stepX = rowDist * (rayDirX1 - rayDirX0) / RW;
-          const stepY = rowDist * (rayDirY1 - rayDirY0) / RW;
-          let fx = player.x + rowDist * rayDirX0;
-          let fy = player.y + rowDist * rayDirY0;
-
-          const fog = Math.min(1, Math.pow(rowDist / fogDist, 1.3));
-          const invFog = 1 - fog;
-          const fr = fogR * fog;
-          const fg = fogG * fog;
-          const fb = fogB * fog;
-
-          for (let x = 0; x < RW; x++) {
-            const tx = ((fx * TEX_SIZE) | 0) & (TEX_SIZE - 1);
-            const ty = ((fy * TEX_SIZE) | 0) & (TEX_SIZE - 1);
-            const ti = ((ty << 6) + tx) * 3;
-
-            const cellHash = (((fx | 0) * 73) ^ ((fy | 0) * 151)) & 31;
-            let light = 1.0;
-            if (cellHash < flickerRate * 32) {
-              const pulse = Math.sin(elapsedSec * (9 + cellHash) + cellHash);
-              if (pulse > 0.55) light = 0.42;
-            }
-
-            const r = Math.min(255, (ceilTex[ti] * light * invFog + fr) | 0);
-            const g = Math.min(255, (ceilTex[ti + 1] * light * invFog + fg) | 0);
-            const b = Math.min(255, (ceilTex[ti + 2] * light * invFog + fb) | 0);
-            buf32[rowStart + x] = (255 << 24) | (b << 16) | (g << 8) | r;
-
-            fx += stepX;
-            fy += stepY;
-          }
-        }
-
-        // ☆ Horizon Fog Band ☆
-        buf32.fill(fogPacked, horizon * RW, horizon * RW + RW);
-
-        // ☆ Floor Casting ☆
-        for (let y = horizon + 1; y < RH; y++) {
-          const p = y - horizon;
-          const rowDist = halfRH / p;
-          const rowStart = y * RW;
-
-          if (rowDist > fogDist * 1.1) {
-            buf32.fill(fogPacked, rowStart, rowStart + RW);
-            continue;
-          }
-
-          const stepX = rowDist * (rayDirX1 - rayDirX0) / RW;
-          const stepY = rowDist * (rayDirY1 - rayDirY0) / RW;
-          let fx = player.x + rowDist * rayDirX0;
-          let fy = player.y + rowDist * rayDirY0;
-
-          const fog = Math.min(1, Math.pow(rowDist / fogDist, 1.3));
-          const invFog = 1 - fog;
-          const fr = fogR * fog;
-          const fg = fogG * fog;
-          const fb = fogB * fog;
-
-          for (let x = 0; x < RW; x++) {
-            const tx = ((fx * TEX_SIZE) | 0) & (TEX_SIZE - 1);
-            const ty = ((fy * TEX_SIZE) | 0) & (TEX_SIZE - 1);
-            const ti = ((ty << 6) + tx) * 3;
-
-            let light = 0.94;
-            if (shimmer) {
-              light += Math.sin(fx * 5.2 + elapsedSec * 1.9) * Math.cos(fy * 5.2 - elapsedSec * 1.5) * 0.14;
-            } else {
-              const cellHash = (((fx | 0) * 73) ^ ((fy | 0) * 151)) & 31;
-              if (cellHash < flickerRate * 32 && Math.sin(elapsedSec * (9 + cellHash) + cellHash) > 0.55) {
-                light = 0.55;
-              }
-            }
-
-            const r = Math.min(255, (floorTex[ti] * light * invFog + fr) | 0);
-            const g = Math.min(255, (floorTex[ti + 1] * light * invFog + fg) | 0);
-            const b = Math.min(255, (floorTex[ti + 2] * light * invFog + fb) | 0);
-            buf32[rowStart + x] = (255 << 24) | (b << 16) | (g << 8) | r;
-
-            fx += stepX;
-            fy += stepY;
-          }
-        }
-
-        // ☆ Wall Raycasting (DDA) ☆
-        for (let x = 0; x < RW; x++) {
-          const cameraX = (2 * x) / RW - 1;
-          const rayDirX = dirX + planeX * cameraX;
-          const rayDirY = dirY + planeY * cameraX;
-
-          let mapX = Math.floor(player.x);
-          let mapY = Math.floor(player.y);
-
-          const deltaDistX = rayDirX === 0 ? 1e30 : Math.abs(1 / rayDirX);
-          const deltaDistY = rayDirY === 0 ? 1e30 : Math.abs(1 / rayDirY);
-
-          let stepX, stepY, sideDistX, sideDistY;
-          if (rayDirX < 0) {
-            stepX = -1;
-            sideDistX = (player.x - mapX) * deltaDistX;
-          } else {
-            stepX = 1;
-            sideDistX = (mapX + 1.0 - player.x) * deltaDistX;
-          }
-          if (rayDirY < 0) {
-            stepY = -1;
-            sideDistY = (player.y - mapY) * deltaDistY;
-          } else {
-            stepY = 1;
-            sideDistY = (mapY + 1.0 - player.y) * deltaDistY;
-          }
-
-          let hit = false;
-          let side = 0;
-          let steps = 0;
-
-          while (!hit && steps < 32) {
-            if (sideDistX < sideDistY) {
-              sideDistX += deltaDistX;
-              mapX += stepX;
-              side = 0;
-            } else {
-              sideDistY += deltaDistY;
-              mapY += stepY;
-              side = 1;
-            }
-            if (mapX < 0 || mapX >= MAP_W || mapY < 0 || mapY >= MAP_H || grid[mapY][mapX] > 0) {
-              hit = true;
-            }
-            steps++;
-          }
-
-          const perpWallDist = Math.max(0.05, side === 0 ? sideDistX - deltaDistX : sideDistY - deltaDistY);
-          zBuffer[x] = perpWallDist;
-
-          const lineHeight = Math.floor(RH / perpWallDist);
-          const drawStart = Math.max(0, Math.floor(-lineHeight / 2 + horizon));
-          const drawEnd = Math.min(RH - 1, Math.floor(lineHeight / 2 + horizon));
-
-          let wallX = side === 0 ? player.y + perpWallDist * rayDirY : player.x + perpWallDist * rayDirX;
-          wallX -= Math.floor(wallX);
-
-          let texX = Math.floor(wallX * TEX_SIZE);
-          if ((side === 0 && rayDirX > 0) || (side === 1 && rayDirY < 0)) {
-            texX = TEX_SIZE - texX - 1;
-          }
-          texX = Math.max(0, Math.min(TEX_SIZE - 1, texX));
-
-          const shade = side === 1 ? 0.78 : 1.0;
-          const fog = Math.min(1, Math.pow(perpWallDist / fogDist, 1.3));
-          const invFog = 1 - fog;
-          const fr = fogR * fog;
-          const fg = fogG * fog;
-          const fb = fogB * fog;
-
-          const texStep = TEX_SIZE / lineHeight;
-          let texPos = (drawStart - horizon + lineHeight / 2) * texStep;
-
-          for (let y = drawStart; y <= drawEnd; y++) {
-            const texY = (texPos | 0) & (TEX_SIZE - 1);
-            texPos += texStep;
-            const ti = ((texY << 6) + texX) * 3;
-            const r = Math.min(255, (wallTex[ti] * shade * invFog + fr) | 0);
-            const g = Math.min(255, (wallTex[ti + 1] * shade * invFog + fg) | 0);
-            const b = Math.min(255, (wallTex[ti + 2] * shade * invFog + fb) | 0);
-            buf32[y * RW + x] = (255 << 24) | (b << 16) | (g << 8) | r;
-          }
-        }
-
-        // ☆ Render Glowing Threshold Doorway Sprite (Depth-Tested) ☆
-        const sx = exitX + 0.5 - player.x;
-        const sy = exitY + 0.5 - player.y;
-        const det = planeX * dirY - dirX * planeY;
-        if (Math.abs(det) > 1e-6) {
-          const invDet = 1.0 / det;
-          const transformX = invDet * (dirY * sx - dirX * sy);
-          const transformY = invDet * (-planeY * sx + planeX * sy);
-
-          if (transformY > 0.16 && transformY < fogDist * 1.4) {
-            const screenX = Math.floor((RW / 2) * (1 + transformX / transformY));
-            const sH = Math.min(RH * 1.5, Math.abs(Math.floor(RH / transformY)) * 0.9);
-            const sW = sH * 0.52;
-            const startY = Math.max(0, Math.floor(horizon - sH / 2));
-            const endY = Math.min(RH - 1, Math.floor(horizon + sH / 2));
-            const startX = Math.max(0, Math.floor(screenX - sW / 2));
-            const endX = Math.min(RW - 1, Math.floor(screenX + sW / 2));
-
-            const pr = currentLevel.portalRGB[0];
-            const pg = currentLevel.portalRGB[1];
-            const pb = currentLevel.portalRGB[2];
-            const pulse = 0.78 + Math.sin(elapsedSec * 3.4) * 0.18;
-
-            for (let x = startX; x <= endX; x++) {
-              if (transformY >= zBuffer[x]) continue;
-              const u = (x - (screenX - sW / 2)) / sW;
-              const edgeDist = Math.min(u, 1 - u);
-              const frameBoost = edgeDist < 0.12 ? 1.0 : 0.75;
-
-              for (let y = startY; y <= endY; y++) {
-                const v = (y - (horizon - sH / 2)) / sH;
-                const vEdge = Math.min(v, 1 - v);
-                const band = 0.82 + 0.18 * Math.sin(v * 28 - elapsedSec * 6.5);
-                const alpha = Math.min(0.95, Math.max(0.28, (vEdge < 0.08 || edgeDist < 0.12 ? 0.92 : 0.58) * pulse * band * frameBoost));
-
-                const idx = y * RW + x;
-                const base = buf32[idx];
-                const br = base & 255;
-                const bg = (base >>> 8) & 255;
-                const bb = (base >>> 16) & 255;
-                const nr = Math.min(255, (br * (1 - alpha) + pr * alpha) | 0);
-                const ng = Math.min(255, (bg * (1 - alpha) + pg * alpha) | 0);
-                const nb = Math.min(255, (bb * (1 - alpha) + pb * alpha) | 0);
-                buf32[idx] = (255 << 24) | (nb << 16) | (ng << 8) | nr;
-              }
-            }
-          }
-        }
-
-        ctx.putImageData(imgData, 0, 0);
-      }
-
-      // ☆ Translucent Sector Minimap ☆
-      function renderMinimap() {
-        if (!showMap || hudMode !== 0) return;
-        const w = mapCanvas.width;
-        const h = mapCanvas.height;
-        const cw = w / MAP_W;
-        const ch = h / MAP_H;
-
-        mapCtx.clearRect(0, 0, w, h);
-
-        for (let y = 0; y < MAP_H; y++) {
-          for (let x = 0; x < MAP_W; x++) {
-            if (grid[y][x] === 0 && explored[y][x]) {
-              mapCtx.fillStyle = "rgba(243, 238, 210, 0.28)";
-              mapCtx.fillRect(x * cw, y * ch, cw - 0.5, ch - 0.5);
-            } else if (grid[y][x] === 1 && explored[y][x]) {
-              mapCtx.fillStyle = "rgba(243, 238, 210, 0.08)";
-              mapCtx.fillRect(x * cw, y * ch, cw - 0.5, ch - 0.5);
-            }
-          }
-        }
-
-        // ☆ Exit Threshold Beacon ☆
-        const pulse = 0.5 + 0.5 * Math.sin(elapsedSec * 4);
-        mapCtx.fillStyle = "rgba(255, 244, 178, " + (0.45 + pulse * 0.5) + ")";
-        mapCtx.beginPath();
-        mapCtx.arc((exitX + 0.5) * cw, (exitY + 0.5) * ch, cw * (0.34 + pulse * 0.14), 0, Math.PI * 2);
-        mapCtx.fill();
-
-        // ☆ Player Indicator & Sightline ☆
-        const px = player.x * cw;
-        const py = player.y * ch;
-        mapCtx.strokeStyle = "rgba(243, 238, 210, 0.72)";
-        mapCtx.lineWidth = 1.4;
-        mapCtx.beginPath();
-        mapCtx.moveTo(px, py);
-        mapCtx.lineTo(px + Math.cos(player.angle) * cw * 1.15, py + Math.sin(player.angle) * ch * 1.15);
-        mapCtx.stroke();
-
-        mapCtx.fillStyle = "#ffffff";
-        mapCtx.beginPath();
-        mapCtx.arc(px, py, 2.6, 0, Math.PI * 2);
-        mapCtx.fill();
-      }
-
-      // ☆ Level Fade Transitions ☆
-      function updateTransition(dt) {
-        if (transitionState === "out") {
-          transitionAlpha = Math.min(1, transitionAlpha + dt * 1.15);
-          transitionEl.style.opacity = transitionAlpha.toFixed(3);
-          if (transitionAlpha >= 1) {
-            if (pendingReturn) {
-              cycleCount++;
-              startLevel(0, true);
-            } else {
-              startLevel(levelIndex + 1, false);
-            }
-          }
-        } else if (transitionState === "in") {
-          transitionAlpha = Math.max(0, transitionAlpha - dt * 0.72);
-          transitionEl.style.opacity = transitionAlpha.toFixed(3);
-          if (transitionAlpha <= 0) {
-            transitionState = "none";
-          }
-        }
-      }
-
-      // ☆ Clock, Date & Subtle Burn-In Pixel Drift ☆
-      function updateClock() {
-        const now = new Date();
-        let h = now.getHours();
-        const m = String(now.getMinutes()).padStart(2, "0");
-        let ampm = "";
-        if (!use24Hour) {
-          ampm = h >= 12 ? "PM" : "AM";
-          h = h % 12 || 12;
-        }
-        clockTimeEl.innerHTML = String(h).padStart(2, "0") + ":" + m +
-          (ampm ? '<span id="clock-ampm">' + ampm + "</span>" : "");
-        clockDateEl.textContent = now.toLocaleDateString(undefined, {
-          weekday: "short",
-          month: "short",
-          day: "2-digit"
-        }).toUpperCase();
-      }
-
-      function applyHudDrift() {
-        const dx = Math.floor(Math.random() * 5) - 2;
-        const dy = Math.floor(Math.random() * 5) - 2;
-        hudEl.style.transform = "translate(" + dx + "px, " + dy + "px)";
-      }
-
-      // ☆ Optional Live Weather Fetch (Open-Meteo, no API key needed) ☆
-      async function fetchWeather() {
-        if (!WEATHER_CONFIG.enabled) return;
-        try {
-          const u = WEATHER_CONFIG.units === "celsius" ? "celsius" : "fahrenheit";
-          const sym = u === "celsius" ? "C" : "F";
-          const url =
-            "https://api.open-meteo.com/v1/forecast?latitude=" +
-            encodeURIComponent(WEATHER_CONFIG.latitude) +
-            "&longitude=" +
-            encodeURIComponent(WEATHER_CONFIG.longitude) +
-            "&current=temperature_2m,relative_humidity_2m,weather_code&temperature_unit=" +
-            u;
-          const res = await fetch(url);
-          if (!res.ok) throw new Error("Weather unavailable");
-          const data = await res.json();
-          const cur = data.current;
-          const code = cur.weather_code;
-          const label =
-            code === 0 ? "CLEAR" :
-            code <= 3 ? "CLOUDY" :
-            code <= 49 ? "FOG" :
-            code <= 67 ? "RAIN" :
-            code <= 77 ? "SNOW" :
-            code <= 82 ? "SHOWERS" : "STORM";
-          weatherLineEl.textContent =
-            Math.round(cur.temperature_2m) + "°" + sym + " · " + label + " · " + cur.relative_humidity_2m + "% RH";
-        } catch (_err) {
-          weatherLineEl.textContent = currentLevel.weatherHint;
-        }
-      }
-
-      // ☆ Touch / Pointer Controls ☆
-      canvas.addEventListener("pointerdown", (e) => {
-        dragging = true;
-        lastPointerX = e.clientX;
-        drawerEl.classList.remove("open");
-      });
-
-      window.addEventListener("pointermove", (e) => {
-        if (!dragging) return;
-        const dx = e.clientX - lastPointerX;
-        lastPointerX = e.clientX;
-        player.angle += dx * 0.0055;
-        manualTimer = 8.0;
-      });
-
-      function endDrag() {
-        dragging = false;
-      }
-      window.addEventListener("pointerup", endDrag);
-      window.addEventListener("pointercancel", endDrag);
-
-      // ☆ Reveal Cursor Briefly If Using a Mouse ☆
-      let cursorTimer = null;
-      window.addEventListener("mousemove", (e) => {
-        if (e.pointerType === "touch") return;
-        document.body.classList.add("show-cursor");
-        clearTimeout(cursorTimer);
-        cursorTimer = setTimeout(() => document.body.classList.remove("show-cursor"), 2200);
-      });
-
-      // ☆ HUD Drawer Buttons ☆
-      document.getElementById("menu-toggle").addEventListener("click", (e) => {
-        e.stopPropagation();
-        drawerEl.classList.toggle("open");
-      });
-
-      document.getElementById("btn-next").addEventListener("click", () => {
-        drawerEl.classList.remove("open");
-        triggerExit("WARPING TO NEXT SECTOR");
-      });
-
-      document.getElementById("btn-pause").addEventListener("click", (e) => {
-        paused = !paused;
-        e.currentTarget.textContent = paused ? ">> Resume Walk" : "|| Pause Walk";
-        statusLineEl.textContent = paused ? "PAUSED" : "EXPLORING CORRIDORS";
-      });
-
-      document.getElementById("btn-map").addEventListener("click", () => {
-        showMap = !showMap;
-        mapCanvas.style.display = showMap ? "block" : "none";
-      });
-
-      document.getElementById("btn-clock").addEventListener("click", () => {
-        use24Hour = !use24Hour;
-        updateClock();
-      });
-
-      document.getElementById("btn-vhs").addEventListener("click", () => {
-        vhsEnabled = !vhsEnabled;
-        vhsEl.classList.toggle("off", !vhsEnabled);
-      });
-
-      document.getElementById("btn-hud").addEventListener("click", () => {
-        hudMode = (hudMode + 1) % 3;
-        hudEl.classList.toggle("minimal", hudMode === 1);
-        hudEl.classList.toggle("hidden", hudMode === 2);
-      });
-
-      document.getElementById("btn-full").addEventListener("click", () => {
-        drawerEl.classList.remove("open");
-        if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
-          document.documentElement.requestFullscreen().catch(() => {});
-        } else if (document.fullscreenElement && document.exitFullscreen) {
-          document.exitFullscreen().catch(() => {});
-        }
-      });
-
-      // ☆ Keyboard Shortcuts (Convenient While Testing on Desktop/Pi) ☆
-      window.addEventListener("keydown", (e) => {
-        if (e.key === "ArrowRight") {
-          player.angle += 0.14;
-          manualTimer = 8.0;
-        } else if (e.key === "ArrowLeft") {
-          player.angle -= 0.14;
-          manualTimer = 8.0;
-        } else if (e.key === " ") {
-          paused = !paused;
-        } else if (e.key.toLowerCase() === "n") {
-          triggerExit("WARPING TO NEXT SECTOR");
-        } else if (e.key.toLowerCase() === "f" && document.documentElement.requestFullscreen) {
-          document.documentElement.requestFullscreen().catch(() => {});
-        }
-      });
-
-      // ☆ Main Loop (Capped to Keep Raspberry Pi Cool) ☆
-      function tick(now) {
-        requestAnimationFrame(tick);
-        const dtRaw = now - lastFrameTime;
-        lastFrameTime = now;
-        frameAccum += dtRaw;
-
-        if (frameAccum < FRAME_MS) return;
-        const dt = Math.min(0.1, frameAccum / 1000);
-        frameAccum = 0;
-        elapsedSec += dt;
-
-        updateExplorer(dt);
-        updateTransition(dt);
-        renderFrame();
-        renderMinimap();
-      }
-
-      // ☆ Boot ☆
-      startLevel(0, false);
-      updateClock();
-      setInterval(updateClock, 1000);
-      setInterval(applyHudDrift, 60000);
-      if (WEATHER_CONFIG.enabled) {
-        fetchWeather();
-        setInterval(fetchWeather, WEATHER_CONFIG.refreshMinutes * 60000);
-      }
-      requestAnimationFrame(tick);
-    })();
-  </script>
+  <div id="transition">
+    <div>
+      <div id="transition-label">ENTERING THRESHOLD</div>
+      <div id="transition-sub"></div>
+    </div>
+  </div>
+
+  <script src="js/core.js"></script>
+  <script src="js/levelkit.js"></script>
+  <script src="js/levels/level0-lobby.js"></script>
+  <script src="js/levels/level1-habitable.js"></script>
+  <script src="js/levels/level2-pipes.js"></script>
+  <script src="js/levels/level3-poolrooms.js"></script>
+  <script src="js/levels/level4-office.js"></script>
+  <script src="js/levels/level5-hotel.js"></script>
+  <script src="js/levels/level6-lights-out.js"></script>
+  <script src="js/levels/level7-servers.js"></script>
+  <script src="js/levels/level8-caves.js"></script>
+  <script src="js/levels/level9-white-halls.js"></script>
+  <script src="js/levels/level10-parking-garage.js"></script>
+  <script src="js/levels/level11-subway-station.js"></script>
+  <script src="js/levels/level12-hospital-wing.js"></script>
+  <script src="js/levels/level13-school-hallway.js"></script>
+  <script src="js/levels/level14-shopping-mall.js"></script>
+  <script src="js/levels/level15-library-stacks.js"></script>
+  <script src="js/levels/level16-boiler-room.js"></script>
+  <script src="js/levels/level17-laundromat.js"></script>
+  <script src="js/levels/level18-movie-theater.js"></script>
+  <script src="js/levels/level19-casino-floor.js"></script>
+  <script src="js/levels/level20-greenhouse.js"></script>
+  <script src="js/levels/level21-warehouse.js"></script>
+  <script src="js/levels/level22-bathhouse.js"></script>
+  <script src="js/levels/level23-attic.js"></script>
+  <script src="js/levels/level24-basement.js"></script>
+  <script src="js/levels/level25-orange-corridors.js"></script>
+  <script src="js/levels/level26-sunset-halls.js"></script>
+  <script src="js/levels/level27-snow-station.js"></script>
+  <script src="js/levels/level28-sewer-tunnels.js"></script>
+  <script src="js/levels/level29-neon-arcade.js"></script>
+  <script src="js/levels/level30-catacombs.js"></script>
+  <script src="js/levels/level31-clockwork-halls.js"></script>
+  <script src="js/levels/level32-aquarium.js"></script>
+  <script src="js/levels/level33-nursery.js"></script>
+  <script src="js/levels/level34-void-studio.js"></script>
+  <script src="js/levels/level35-tape-archive.js"></script>
+  <script src="js/levels/level36-observatory.js"></script>
+  <script src="js/levels/level37-lantern-market.js"></script>
+  <script src="js/levels/level38-crystal-vault.js"></script>
+  <script src="js/levels/level39-gilded-atrium.js"></script>
+  <script src="js/levels/special-outside.js"></script>
+  <script src="js/maze.js"></script>
+  <script src="js/world.js"></script>
+  <script src="js/interior.js"></script>
+  <script src="js/hazards.js"></script>
+  <script src="js/collectibles.js"></script>
+  <script src="js/explorer.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/facecam.js"></script>
+  <script src="js/hud.js"></script>
+  <script src="js/collection-ui.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/main.js"></script>
 </body>
 </html>
+
